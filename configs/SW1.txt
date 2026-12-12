@@ -1,0 +1,22 @@
+! SW1 - Cisco 2960 - final configuration (Small Office)
+! Lab-only passwords. Never reuse these on real equipment.
+hostname SW1
+no ip domain-lookup
+service password-encryption
+enable secret LabOnly-Enable1
+banner motd #Authorised access only#
+!
+line console 0
+ password LabOnly-Console1
+ login
+ logging synchronous
+!
+interface FastEthernet0/1
+ description PC1
+interface FastEthernet0/2
+ description PC2
+interface FastEthernet0/24
+ description Uplink to R1 Gi0/0
+!
+end
+! copy running-config startup-config
