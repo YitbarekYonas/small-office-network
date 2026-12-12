@@ -2,7 +2,7 @@
 
 A minimal, working network for a two-person bookkeeping practice moving into a converted shop with a fibre line and no network.
 
-**Tool:** Cisco Packet Tracer (free). **Status:** see the checklist at the bottom.
+**Tool:** Cisco Packet Tracer. **Status:** see the checklist at the bottom.
 
 ## 1. The brief
 
@@ -16,18 +16,11 @@ Give the client the smallest network that works:
 
 Every larger design is this one repeated. Getting a gateway, a subnet and a default route right for a client who just wants their PCs online is what makes the next twenty projects readable.
 
-## 3. Topology
+## Network Topology
 
-```
- PC1 ---Fa0/1--+
-               |
-              SW1 --Fa0/24---Gi0/0-- R1 --Gi0/1---Gi0/0-- ISP --Gi0/1---Fa0-- WebServer
-               |
- PC2 ---Fa0/2--+
+The following image shows the network topology designed using Cisco Packet Tracer.
 
- |<----- Small Office LAN ----->|<-- ISP link -->|<--- simulated internet --->|
-        192.168.10.0/28            203.0.113.0/30        198.51.100.0/24
-```
+![Small Office Network Topology](design/topology.png)
 
 ## 4. Addressing summary
 
@@ -73,7 +66,7 @@ No real passwords or private information are stored here. Passwords in the confi
 
 ## 10. Progress checklist
 
-- [ ] Day 1 Setup, plan, topology built and cabled
+- [ X ] Day 1 Setup, plan, topology built and cabled
 - [ ] Day 2 Interfaces configured, static addressing tested
 - [ ] Day 3 DHCP working on both PCs
 - [ ] Day 4 Default route and return route working, all acceptance tests pass
