@@ -1,74 +1,133 @@
 # Small Office Network
 
-A minimal, working network for a two-person bookkeeping practice moving into a converted shop with a fibre line and no network.
+A practical network engineering project for a two-person bookkeeping practice moving into a converted shop with a fibre connection and no existing network.
 
-**Tool:** Cisco Packet Tracer. **Status:** see the checklist at the bottom.
+**Tool:** Cisco Packet Tracer  
+**Status:** Day 1 and Day 2 completed; see the progress checklist below.
 
-## 1. The brief
+---
 
-Give the client the smallest network that works:
+## 1. The Brief
 
-- 1 router, 1 switch, 2 staff PCs
-- Addresses handed out automatically (DHCP)
-- A route to the internet (default route)
+Build a small office network that provides:
 
-## 2. Why this project matters
+- 1 router
+- 1 switch
+- 2 staff PCs
+- 1 simulated ISP router
+- 1 simulated WebServer
+- Automatic IP addressing using DHCP (Day 3)
+- Routing to the simulated internet (Day 4)
 
-Every larger design is this one repeated. Getting a gateway, a subnet and a default route right for a client who just wants their PCs online is what makes the next twenty projects readable.
+The project starts with static addressing to verify the LAN before introducing DHCP and routing.
 
-## Network Topology
+## 2. Why This Project Matters
+
+Every larger network design builds on these fundamentals.
+
+Understanding gateways, subnetting, switching, routing, DHCP, and connectivity troubleshooting is essential for designing and maintaining reliable networks.
+
+## 3. Network Topology
 
 The following image shows the network topology designed using Cisco Packet Tracer.
 
 ![Small Office Network Topology](design/topology.png)
 
-## 4. Addressing summary
+## 4. Addressing Summary
 
 | Segment | Subnet | Notes |
 |---|---|---|
-| Office LAN | 192.168.10.0/28 | 14 usable hosts, router at .1 |
-| R1 to ISP link | 203.0.113.0/30 | ISP .1, R1 .2 |
-| Simulated internet | 198.51.100.0/24 | ISP .1, WebServer .10 |
+| Office LAN | `192.168.10.0/28` | 14 usable hosts; R1 gateway at `.1` |
+| R1 to ISP link | `203.0.113.0/30` | ISP `.1`, R1 `.2` |
+| Simulated internet | `198.51.100.0/24` | ISP `.1`, WebServer `.10` |
 
-DHCP pool: 192.168.10.4 to 192.168.10.14. Excluded: .1 (router), .2 (switch, reserved), .3 (printer, reserved).
-Full reasoning: `design/addressing-plan.md`.
+### Office LAN Address Plan
 
-## 5. Skills practised
+| Device | IP address | Purpose |
+|---|---|---|
+| R1 | `192.168.10.1` | Default gateway |
+| SW1 | `192.168.10.2` | Reserved for management |
+| Printer | `192.168.10.3` | Reserved |
+| DHCP pool | `.4 – .14` | Dynamic client addresses |
+| PC1 | `192.168.10.5` | Day 2 static configuration |
+| PC2 | `192.168.10.6` | Day 2 static configuration |
 
-Static addressing, default route, DHCP, switching, subnetting (/28 and /30), router interface configuration, end-to-end testing, fault finding, documentation.
+**DHCP exclusions:** `.1`, `.2`, and `.3` are reserved and must not be assigned dynamically.
 
-## 6. Repository layout
+**Full subnet reasoning:** `design/addressing-plan.md`.
 
+## 5. Skills Practised
+
+- IPv4 addressing and subnetting (`/28` and `/30`)
+- Network topology design
+- Ethernet cable selection
+- Switch and router configuration
+- Router interface configuration using `no shutdown`
+- Static IP addressing
+- Default gateway configuration
+- Routing table interpretation
+- Basic connectivity testing using `ping`
+- Troubleshooting subnet mask and routing problems
+- Network documentation and Git version control
+
+## 6. Repository Layout
+
+```text
+small-office-network/
+├── README.md
+├── lab-notes.md
+├── design/
+│   ├── addressing-plan.md
+│   └── topology.png
+├── configs/
+│   ├── R1.txt
+│   ├── ISP.txt
+│   └── SW1.txt
+├── tests/
+│   └── test-plan.md
+├── docs/
+│   ├── day1.md
+│   ├── day2.md
+│   ├── day3.md
+│   ├── day4.md
+│   └── day5.md
+└── packet-tracer/
+    ├── day1-topology.pkt
+    ├── day2-lan.pkt
+    └── ...
 ```
-README.md
-lab-notes.md               what I did, what broke, what I fixed
-design/addressing-plan.md  subnet reasoning and IP table
-design/topology.png        export from draw.io or Packet Tracer
-configs/R1.txt  ISP.txt  SW1.txt
-tests/test-plan.md         acceptance tests with results
-docs/day1.md ... day5.md   the build, one day at a time
-packet-tracer/             .pkt file for each day
-```
 
-## 7. How to reproduce
+## 7. How to Reproduce
 
-1. Open the final `.pkt` file in Packet Tracer, or build the topology from section 3.
-2. Paste each file from `configs/` into the matching device CLI.
-3. Run the tests in `tests/test-plan.md`.
+1. Open the relevant `.pkt` file in Cisco Packet Tracer.
+2. Inspect the topology and device connections.
+3. Use the configuration files in `configs/` to configure the devices.
+4. Run the tests documented in `tests/test-plan.md`.
+5. Compare your results with the recorded lab notes.
 
-## 8. Known simplification
+## 8. Known Simplification
 
-A real fibre line would use NAT because private addresses are not routable on the internet. This lab gives the ISP router a static return route to the LAN instead. NAT is added as an extension on Day 5.
+A real fibre internet connection normally requires NAT when the office uses private IPv4 addresses.
 
-## 9. Security note
+This lab uses documentation-only IP ranges and a simulated ISP. Instead of implementing NAT initially, the ISP router will use a static return route to the office LAN.
 
-No real passwords or private information are stored here. Passwords in the configs are lab-only placeholders.
+NAT will be explored as an optional extension on Day 5.
 
-## 10. Progress checklist
+## 9. Security Note
 
-- [ X ] Day 1 Setup, plan, topology built and cabled
-- [ ] Day 2 Interfaces configured, static addressing tested
-- [ ] Day 3 DHCP working on both PCs
-- [ ] Day 4 Default route and return route working, all acceptance tests pass
-- [ ] Day 5 Faults found and fixed, hardening done, documentation finished
-- [ ] Optional: NAT extension
+No real passwords or private information are stored in this repository.
+
+Any passwords included in device configurations are lab-only placeholders.
+
+## 10. Progress Checklist
+
+- [x] Day 1: Setup, planning, topology built and cabled.
+- [x] Day 2: Interfaces configured, static addressing tested, LAN connectivity verified, deliberate subnet mask fault tested and corrected.
+- [ ] Day 3: DHCP configured and working on both PCs.
+- [ ] Day 4: Default route and return route configured; end-to-end connectivity tested.
+- [ ] Day 5: Network faults investigated, basic security hardening completed, documentation finalized.
+- [ ] Optional: NAT extension.
+
+---
+
+**Project approach:** Build, test, understand, document, and verify each stage before moving to the next.
