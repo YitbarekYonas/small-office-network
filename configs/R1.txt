@@ -1,35 +1,56 @@
-! R1 - Cisco 2911 - final configuration (Small Office)
+! R1 - Cisco 2911 - Small Office Network
 ! Lab-only passwords. Never reuse these on real equipment.
+
 hostname R1
 no ip domain-lookup
 service password-encryption
 enable secret LabOnly-Enable1
 banner motd #Authorised access only#
+
+!
+! Console security
 !
 line console 0
  password LabOnly-Console1
  login
  logging synchronous
+
+!
+! Office LAN interface
 !
 interface GigabitEthernet0/0
  description LAN to SW1 Fa0/24
  ip address 192.168.10.1 255.255.255.240
  no shutdown
+
+!
+! WAN interface to ISP
 !
 interface GigabitEthernet0/1
  description Link to ISP Gi0/0
  ip address 203.0.113.2 255.255.255.252
  no shutdown
+
 !
-! Default route: everything not local goes to the ISP
+! Default route: send unknown destinations to ISP
+!
 ip route 0.0.0.0 0.0.0.0 203.0.113.1
+
 !
-! DHCP: never lease .1 (router), .2 (switch), .3 (printer)
+! DHCP configuration
+! Reserve .1 (R1), .2 (SW1), .3 (Printer)
+!
 ip dhcp excluded-address 192.168.10.1 192.168.10.3
+
 ip dhcp pool SMALL-OFFICE-LAN
  network 192.168.10.0 255.255.255.240
  default-router 192.168.10.1
  dns-server 198.51.100.10
+
+!
+! End of configuration
 !
 end
+
+! Save configuration on the router:
 ! copy running-config startup-config
