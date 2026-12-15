@@ -3,7 +3,7 @@
 A practical network engineering project for a two-person bookkeeping practice moving into a converted shop with a fibre connection and no existing network.
 
 **Tool:** Cisco Packet Tracer
-**Status:** Day 1, Day 2, and core Day 3 DHCP configuration completed.
+**Status:** Day 1, Day 2, Day 3, and Day 4 completed.
 
 ---
 
@@ -138,7 +138,7 @@ Any passwords included in device configurations are lab-only placeholders.
 - [x] Day 3: DHCP configured on R1; both PCs received automatic IP addresses; DHCP bindings and LAN connectivity verified.
   - [x] Inspect DORA packet exchanges in Simulation Mode.
   - [x] Complete remaining DHCP experiments.
-- [ ] Day 4: Default route and return route configured; end-to-end connectivity tested.
+- [x] Day 4: Default route and return route configured; end-to-end connectivity tested; traceroute verified; HTTP and DNS access tested successfully.
 - [ ] Day 5: Network faults investigated, basic security hardening completed, documentation finalized.
 - [ ] Optional: NAT extension.
 

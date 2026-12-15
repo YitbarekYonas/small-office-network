@@ -1,19 +1,36 @@
-! ISP - Cisco 2911 - simulated provider (Small Office)
+```cisco
+! ISP - Cisco 2911 - Simulated Provider (Small Office)
+
 hostname ISP
 no ip domain-lookup
+
+!
+! WAN interface connected to R1
 !
 interface GigabitEthernet0/0
  description Link to R1 Gi0/1
  ip address 203.0.113.1 255.255.255.252
  no shutdown
+
+!
+! Simulated internet network (WebServer)
 !
 interface GigabitEthernet0/1
  description Simulated internet (WebServer)
  ip address 198.51.100.1 255.255.255.0
  no shutdown
+
 !
-! Return route to the office LAN (not needed once NAT is added on R1)
+! Return route to the office LAN
+! This route will not be needed in the same form once NAT is configured on R1.
+!
 ip route 192.168.10.0 255.255.255.240 203.0.113.2
+
+!
+! End of configuration
 !
 end
+
+! Save the running configuration to startup configuration:
 ! copy running-config startup-config
+```

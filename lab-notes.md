@@ -137,7 +137,7 @@
 
 ### DHCP configuration on R1
 
-```text
+```cisco
 ip dhcp excluded-address 192.168.10.1 192.168.10.3
 
 ip dhcp pool SMALL-OFFICE-LAN
@@ -161,7 +161,7 @@ ip dhcp pool SMALL-OFFICE-LAN
 
 Command used:
 
-```text
+```cisco
 show ip dhcp binding
 ```
 
@@ -186,7 +186,7 @@ Both PCs successfully communicated with the router and each other after receivin
 
 ### Commands used
 
-```text
+```cisco
 show ip dhcp pool
 show ip dhcp binding
 show running-config
@@ -217,47 +217,334 @@ ping
 - DNS configuration tells a PC which DNS server to use for name resolution.
 - A DHCP lease is temporary and can be renewed.
 
-### Remaining practical work
-
-- [x] Capture and inspect the DORA process in Packet Tracer Simulation Mode.
-- [x] Clear DHCP bindings and observe what happens when a client renews its lease.
-- [x] Test the effect of removing and restoring the DHCP exclusion range.
-- [x] Investigate what happens when the DHCP address pool runs out of available addresses.
-
 **Status:** DHCP configuration, automatic client addressing, DHCP binding verification, and LAN connectivity tests completed. Simulation Mode observations and remaining experiments are not yet completed.
 
 ---
 
-# Day 4: Default Route and Internet Side
+# Day 4: Default Route, Return Route and End-to-End Testing
 
-**Goal:** Give R1 a route toward ISP and give ISP a return route to the office LAN.
+**Goal:** Configure routing in both directions so office PCs can communicate with the simulated internet and access the WebServer.
 
 ### What I did
 
-- Planned a default route on R1:
+- Inspected R1's routing table before adding a default route.
+- Configured a static default route on R1 pointing to the ISP.
+- Tested connectivity before configuring the ISP return route.
+- Observed the difference between a ping from R1 and a ping from PC1.
+- Configured a static return route on ISP for the office LAN.
+- Verified both routing tables.
+- Tested connectivity between PC1, ISP, and WebServer.
+- Used traceroute to observe the packet path.
+- Verified DHCP bindings and R1 interface status.
+- Enabled HTTP and DNS services on the WebServer.
+- Tested HTTP access using the server IP address.
+- Configured and tested a DNS A record.
 
-```text
-ip route 0.0.0.0 0.0.0.0 203.0.113.1
+### Step 1: Inspect the initial routing table
+
+Command used:
+
+```cisco
+R1# show ip route
 ```
 
-- Planned a static return route on ISP for `192.168.10.0/28` through `203.0.113.2`.
+Before adding the default route, R1 had these directly connected routes:
 
-### What I saw
+```text
+C 192.168.10.0/28 is directly connected, GigabitEthernet0/0
+L 192.168.10.1/32 is directly connected, GigabitEthernet0/0
 
-(To be completed after configuring and testing the routes.)
+C 203.0.113.0/30 is directly connected, GigabitEthernet0/1
+L 203.0.113.2/32 is directly connected, GigabitEthernet0/1
+```
 
-### Problems / fixes
+**What I observed:**
 
-(To be completed after testing.)
+- `C` means directly connected network.
+- `L` means the router's own interface IP address.
+- R1 knew its LAN and ISP-connected networks.
+- The gateway of last resort was not set.
+
+### Step 2: Configure the default route on R1
+
+Configuration:
+
+```cisco
+R1# configure terminal
+R1(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.1
+R1(config)# end
+R1# show ip route
+```
+
+**Verified output:**
+
+```text
+Gateway of last resort is 203.0.113.1 to network 0.0.0.0
+
+S* 0.0.0.0/0 [1/0] via 203.0.113.1
+```
+
+**What I learned:**
+
+- `S` means static route.
+- `*` identifies a candidate default route.
+- `0.0.0.0/0` matches any IPv4 destination when no more specific route matches.
+- `[1/0]` means administrative distance 1 and metric 0.
+- `via 203.0.113.1` identifies the next-hop ISP router.
+
+**Result:** R1 successfully installed its default route toward ISP.
+
+### Step 3: Test before configuring the return route
+
+Before adding the ISP return route, I tested connectivity.
+
+**From PC1:**
+
+```text
+C:\> ping 203.0.113.1
+Request timed out.
+```
+
+```text
+C:\> ping 198.51.100.10
+Request timed out.
+```
+
+**From R1:**
+
+```cisco
+R1# ping 198.51.100.10
+```
+
+Result: 5/5 successful.
+
+**What I learned:**
+
+R1's ping used its ISP-facing interface address (`203.0.113.2`) as the source address. ISP knows the `203.0.113.0/30` network because it is directly connected.
+
+PC1 used `192.168.10.4` as its source address. ISP did not yet have a route back to the office LAN (`192.168.10.0/28`).
+
+Therefore, the return path was the important difference. The ISP needed a route to reach PC1's network.
+
+### Step 4: Configure the return route on ISP
+
+Configuration:
+
+```cisco
+ISP# configure terminal
+ISP(config)# ip route 192.168.10.0 255.255.255.240 203.0.113.2
+ISP(config)# end
+ISP# show ip route
+```
+
+**Verified output:**
+
+```text
+S 192.168.10.0/28 [1/0] via 203.0.113.2
+```
+
+ISP also had these directly connected routes:
+
+```text
+C 198.51.100.0/24 is directly connected, GigabitEthernet0/1
+L 198.51.100.1/32 is directly connected, GigabitEthernet0/1
+
+C 203.0.113.0/30 is directly connected, GigabitEthernet0/0
+L 203.0.113.1/32 is directly connected, GigabitEthernet0/0
+```
+
+**Result:** ISP now knows to forward packets destined for `192.168.10.0/28` to R1 at `203.0.113.2`.
+
+### Step 5: End-to-end acceptance tests
+
+After configuring both routes, I tested connectivity from PC1.
+
+| Test                              | Actual result                     | Status |
+| --------------------------------- | --------------------------------- | ------ |
+| PC1 receives DHCP address         | `192.168.10.4/28`                 | PASS   |
+| PC2 receives DHCP address         | `192.168.10.5/28`                 | PASS   |
+| PC1 → PC2                         | 4/4 successful                    | PASS   |
+| PC1 → R1 gateway                  | 4/4 successful                    | PASS   |
+| PC1 → ISP (`203.0.113.1`)         | 4/4 successful                    | PASS   |
+| PC1 → WebServer (`198.51.100.10`) | 4/4 successful on retry           | PASS   |
+| Traceroute to WebServer           | Three hops completed              | PASS   |
+| R1 default route                  | `S* 0.0.0.0/0` verified           | PASS   |
+| DHCP bindings                     | Both PC leases visible            | PASS   |
+| R1 interface status               | Gi0/0 and Gi0/1 up/up             | PASS   |
+| ISP return route                  | Static route visible              | PASS   |
+| HTTP page access                  | Default Packet Tracer page opened | PASS   |
+
+**Traceroute from PC1:**
+
+```text
+C:\> tracert 198.51.100.10
+
+1    192.168.10.1
+2    203.0.113.1
+3    198.51.100.10
+
+Trace complete.
+```
+
+**Explanation of the three hops:**
+
+1. `192.168.10.1` — R1, the office default gateway.
+2. `203.0.113.1` — ISP router.
+3. `198.51.100.10` — Destination WebServer.
+
+**R1 interface verification:**
+
+```cisco
+R1# show ip interface brief
+```
+
+| Interface          | IP address   | Status                | Protocol |
+| ------------------ | ------------ | --------------------- | -------- |
+| GigabitEthernet0/0 | 192.168.10.1 | up                    | up       |
+| GigabitEthernet0/1 | 203.0.113.2  | up                    | up       |
+| GigabitEthernet0/2 | Unassigned   | administratively down | down     |
+| Vlan1              | Unassigned   | administratively down | down     |
+
+The unused interfaces being administratively down is normal for this topology.
+
+**DHCP binding verification:**
+
+```cisco
+R1# show ip dhcp binding
+```
+
+Observed leases:
+
+```text
+192.168.10.5     0006.2A0A.2588    Automatic
+192.168.10.4     0030.F21A.191B    Automatic
+```
+
+Both DHCP client leases were visible on R1.
+
+### Step 6: HTTP and DNS tests
+
+**HTTP test**
+
+On the WebServer, I opened **Services → HTTP** and confirmed that HTTP was enabled.
+
+From PC1, I opened **Desktop → Web Browser** and visited:
+
+```text
+http://198.51.100.10
+```
+
+**Result:** The Cisco Packet Tracer default web page opened successfully.
+
+This confirmed that HTTP communication worked across the office network, R1, ISP, and WebServer.
+
+**DNS test**
+
+On the WebServer, I opened **Services → DNS**, enabled DNS, and added this A record:
+
+| Field   | Value                  |
+| ------- | ---------------------- |
+| Name    | `www.smalloffice.test` |
+| Type    | A Record               |
+| Address | `198.51.100.10`        |
+
+The DNS server address was configured in the DHCP pool:
+
+```cisco
+dns-server 198.51.100.10
+```
+
+From PC1, I tested:
+
+```text
+C:\> ping www.smalloffice.test
+```
+
+**Verified output:**
+
+```text
+Pinging 198.51.100.10 with 32 bytes of data:
+
+Reply from 198.51.100.10: bytes=32 time=29ms TTL=126
+Reply from 198.51.100.10: bytes=32 time<1ms TTL=126
+Reply from 198.51.100.10: bytes=32 time<1ms TTL=126
+Reply from 198.51.100.10: bytes=32 time=46ms TTL=126
+
+Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)
+```
+
+**Result:** DNS successfully resolved `www.smalloffice.test` to `198.51.100.10`, and all four ping requests succeeded.
+
+### Problems / troubleshooting
+
+**Problem 1: PC1 could not initially reach ISP or WebServer.**
+
+- R1's default route was configured.
+- ISP did not have a return route to the office LAN.
+- Added a static return route through R1.
+- PC1 could then successfully ping ISP and WebServer.
+
+**Problem 2: First WebServer ping timed out after configuring the return route.**
+
+- The first ping attempt timed out.
+- A subsequent ping succeeded with 4/4 replies.
+- The successful retry confirmed end-to-end connectivity.
 
 ### What I learned
 
+- A router uses the most specific matching route in its routing table.
 - A default route is used when no more specific route matches.
 - `S*` identifies a candidate static default route.
-- Routing must work in both directions.
-- The gateway of last resort identifies the router used for unknown destinations.
+- The gateway of last resort identifies where unknown destinations are forwarded.
+- Routing must work in both directions for successful communication.
+- A router can successfully reach a destination while a PC cannot, because their source networks may have different return-routing requirements.
+- A real office using NAT normally does not require the ISP to have a specific return route to its private LAN subnet. NAT translates private source addresses into an external address before forwarding traffic.
+- Traceroute helps identify the routers a packet passes through.
+- DNS translates domain names into IP addresses.
+- HTTP allows a browser to request and receive web content from a server.
 
-**Status:** Not started.
+### Save and project files
+
+Saved the running configurations on both routers:
+
+```cisco
+R1# copy running-config startup-config
+ISP# copy running-config startup-config
+```
+
+Saved the Packet Tracer project as:
+
+```text
+packet-tracer/day4-routing.pkt
+```
+
+Final configuration files to maintain:
+
+```text
+configs/R1.txt
+configs/ISP.txt
+```
+
+### Day 4 checkpoint
+
+**Status:** Core routing, end-to-end connectivity, HTTP, and DNS tests completed successfully.
+
+- [x] Configure and verify the R1 default route.
+- [x] Configure and verify the ISP return route.
+- [x] Test PC-to-ISP communication.
+- [x] Test PC-to-WebServer communication.
+- [x] Run traceroute and identify the three hops.
+- [x] Verify DHCP bindings.
+- [x] Verify R1 interface status.
+- [x] Access the WebServer using HTTP.
+- [x] Resolve the DNS name using PC1.
+- [x] Save the Packet Tracer project and router configurations.
+
+**Commit message:**
+
+```text
+Day 4: default route, return route, end-to-end tests passing
+```
 
 ---
 
@@ -305,5 +592,5 @@ ip route 0.0.0.0 0.0.0.0 203.0.113.1
 - [x] Perform basic connectivity troubleshooting.
 - [x] Identify connected and local routes using `show ip route`.
 - [x] Test the effect of an incorrect subnet mask.
-- [x] Troubleshoot multiple network faults.
-- [x] Apply basic router security configurations.
+- [x] Troubleshoot multiple network connectivity problems.
+- [ ] Apply and verify all planned basic router security configurations.

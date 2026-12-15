@@ -1,3 +1,4 @@
+```cisco
 ! R1 - Cisco 2911 - Small Office Network
 ! Lab-only passwords. Never reuse these on real equipment.
 
@@ -52,5 +53,6 @@ ip dhcp pool SMALL-OFFICE-LAN
 !
 end
 
-! Save configuration on the router:
+! Save the running configuration to startup configuration:
 ! copy running-config startup-config
+```
