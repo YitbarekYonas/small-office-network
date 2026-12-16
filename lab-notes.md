@@ -39,15 +39,17 @@
 
 ### IP configuration
 
-| Device    | Interface | IP address    | Subnet mask     |
-| --------- | --------- | ------------- | --------------- |
-| R1        | Gi0/0     | 192.168.10.1  | 255.255.255.240 |
-| R1        | Gi0/1     | 203.0.113.2   | 255.255.255.252 |
-| ISP       | Gi0/0     | 203.0.113.1   | 255.255.255.252 |
-| ISP       | Gi0/1     | 198.51.100.1  | 255.255.255.0   |
-| WebServer | Fa0       | 198.51.100.10 | 255.255.255.0   |
-| PC1       | Fa0       | 192.168.10.5  | 255.255.255.240 |
-| PC2       | Fa0       | 192.168.10.6  | 255.255.255.240 |
+| Device | Interface | IP address | Subnet mask |
+|---|---|---|---|
+| R1 | Gi0/0 | 192.168.10.1 | 255.255.255.240 |
+| R1 | Gi0/1 | 203.0.113.2 | 255.255.255.252 |
+| ISP | Gi0/0 | 203.0.113.1 | 255.255.255.252 |
+| ISP | Gi0/1 | 198.51.100.1 | 255.255.255.0 |
+| WebServer | Fa0 | 198.51.100.10 | 255.255.255.0 |
+| PC1 | Fa0 | 192.168.10.5 | 255.255.255.240 |
+| PC2 | Fa0 | 192.168.10.6 | 255.255.255.240 |
+
+*Note: The PC addresses above represent the initial static addressing stage. The final DHCP assignments are documented under Day 3.*
 
 ### Commands used
 
@@ -63,11 +65,11 @@
 
 **LAN connectivity tests:**
 
-| Test                       | Result         |
-| -------------------------- | -------------- |
-| PC1 → R1 (`192.168.10.1`)  | 4/4 successful |
+| Test | Result |
+|---|---|
+| PC1 → R1 (`192.168.10.1`) | 4/4 successful |
 | PC1 → PC2 (`192.168.10.6`) | 4/4 successful |
-| R1 → ISP (`203.0.113.1`)   | 5/5 successful |
+| R1 → ISP (`203.0.113.1`) | 5/5 successful |
 
 **Routing tests:**
 
@@ -80,7 +82,7 @@
 - ISP's routing table showed two connected networks:
   - `203.0.113.0/30`
   - `198.51.100.0/24`
-- Neither router had a default route or a route back to the office LAN.
+- Neither router initially had the required routes for complete end-to-end communication.
 
 ### Problems / troubleshooting
 
@@ -116,7 +118,7 @@
 - An incorrect subnet mask does not always immediately break connectivity.
 - `Destination host unreachable` indicates that a device could not forward the packet to its destination.
 
-**Status:** LAN connectivity and deliberate mistake tests completed. Routing to the simulated internet remains for Day 4.
+**Status:** LAN connectivity and deliberate mistake tests completed. Routing to the simulated internet was completed on Day 4.
 
 ---
 
@@ -134,6 +136,8 @@
 - Configured the DNS server as `198.51.100.10`.
 - Changed PC1 and PC2 from static addressing to DHCP.
 - Verified the assigned addresses and DHCP bindings.
+- Inspected DHCP message exchanges using Simulation Mode.
+- Completed the remaining DHCP experiments.
 
 ### DHCP configuration on R1
 
@@ -150,12 +154,12 @@ ip dhcp pool SMALL-OFFICE-LAN
 
 **DHCP client addressing:**
 
-| Setting         | PC1             | PC2             |
-| --------------- | --------------- | --------------- |
-| IP address      | 192.168.10.4    | 192.168.10.5    |
-| Subnet mask     | 255.255.255.240 | 255.255.255.240 |
-| Default gateway | 192.168.10.1    | 192.168.10.1    |
-| Address method  | DHCP            | DHCP            |
+| Setting | PC1 | PC2 |
+|---|---|---|
+| IP address | 192.168.10.5 | 192.168.10.4 |
+| Subnet mask | 255.255.255.240 | 255.255.255.240 |
+| Default gateway | 192.168.10.1 | 192.168.10.1 |
+| Address method | DHCP | DHCP |
 
 **DHCP bindings on R1:**
 
@@ -176,11 +180,11 @@ R1 successfully recorded two DHCP leases.
 
 **Connectivity tests:**
 
-| Test                       | Result         |
-| -------------------------- | -------------- |
-| PC1 → R1 (`192.168.10.1`)  | 4/4 successful |
-| PC1 → PC2 (`192.168.10.5`) | 4/4 successful |
-| PC2 → R1 (`192.168.10.1`)  | 4/4 successful |
+| Test | Result |
+|---|---|
+| PC1 → R1 (`192.168.10.1`) | 4/4 successful |
+| PC1 → PC2 (`192.168.10.4`) | 4/4 successful |
+| PC2 → R1 (`192.168.10.1`) | 4/4 successful |
 
 Both PCs successfully communicated with the router and each other after receiving their addresses automatically.
 
@@ -191,7 +195,12 @@ show ip dhcp pool
 show ip dhcp binding
 show running-config
 show ip interface brief
-ping
+```
+
+Additional PC command:
+
+```cmd
+ipconfig
 ```
 
 ### Problems / troubleshooting
@@ -217,7 +226,7 @@ ping
 - DNS configuration tells a PC which DNS server to use for name resolution.
 - A DHCP lease is temporary and can be renewed.
 
-**Status:** DHCP configuration, automatic client addressing, DHCP binding verification, and LAN connectivity tests completed. Simulation Mode observations and remaining experiments are not yet completed.
+**Status:** DHCP configuration, automatic client addressing, DHCP binding verification, DORA Simulation Mode observations, remaining experiments, and LAN connectivity tests completed.
 
 ---
 
@@ -322,7 +331,7 @@ Result: 5/5 successful.
 
 R1's ping used its ISP-facing interface address (`203.0.113.2`) as the source address. ISP knows the `203.0.113.0/30` network because it is directly connected.
 
-PC1 used `192.168.10.4` as its source address. ISP did not yet have a route back to the office LAN (`192.168.10.0/28`).
+PC1 used its private LAN address as its source address. ISP did not yet have a route back to the office LAN (`192.168.10.0/28`).
 
 Therefore, the return path was the important difference. The ISP needed a route to reach PC1's network.
 
@@ -359,20 +368,20 @@ L 203.0.113.1/32 is directly connected, GigabitEthernet0/0
 
 After configuring both routes, I tested connectivity from PC1.
 
-| Test                              | Actual result                     | Status |
-| --------------------------------- | --------------------------------- | ------ |
-| PC1 receives DHCP address         | `192.168.10.4/28`                 | PASS   |
-| PC2 receives DHCP address         | `192.168.10.5/28`                 | PASS   |
-| PC1 → PC2                         | 4/4 successful                    | PASS   |
-| PC1 → R1 gateway                  | 4/4 successful                    | PASS   |
-| PC1 → ISP (`203.0.113.1`)         | 4/4 successful                    | PASS   |
-| PC1 → WebServer (`198.51.100.10`) | 4/4 successful on retry           | PASS   |
-| Traceroute to WebServer           | Three hops completed              | PASS   |
-| R1 default route                  | `S* 0.0.0.0/0` verified           | PASS   |
-| DHCP bindings                     | Both PC leases visible            | PASS   |
-| R1 interface status               | Gi0/0 and Gi0/1 up/up             | PASS   |
-| ISP return route                  | Static route visible              | PASS   |
-| HTTP page access                  | Default Packet Tracer page opened | PASS   |
+| Test | Actual result | Status |
+|---|---|---|
+| PC1 receives DHCP address | `192.168.10.5/28` | PASS |
+| PC2 receives DHCP address | `192.168.10.4/28` | PASS |
+| PC1 → PC2 | 4/4 successful | PASS |
+| PC1 → R1 gateway | 4/4 successful | PASS |
+| PC1 → ISP (`203.0.113.1`) | 4/4 successful | PASS |
+| PC1 → WebServer (`198.51.100.10`) | 4/4 successful on retry | PASS |
+| Traceroute to WebServer | Three hops completed | PASS |
+| R1 default route | `S* 0.0.0.0/0` verified | PASS |
+| DHCP bindings | Both PC leases visible | PASS |
+| R1 interface status | Gi0/0 and Gi0/1 up/up | PASS |
+| ISP return route | Static route visible | PASS |
+| HTTP page access | Default Packet Tracer page opened | PASS |
 
 **Traceroute from PC1:**
 
@@ -398,12 +407,12 @@ Trace complete.
 R1# show ip interface brief
 ```
 
-| Interface          | IP address   | Status                | Protocol |
-| ------------------ | ------------ | --------------------- | -------- |
-| GigabitEthernet0/0 | 192.168.10.1 | up                    | up       |
-| GigabitEthernet0/1 | 203.0.113.2  | up                    | up       |
-| GigabitEthernet0/2 | Unassigned   | administratively down | down     |
-| Vlan1              | Unassigned   | administratively down | down     |
+| Interface | IP address | Status | Protocol |
+|---|---|---|---|
+| GigabitEthernet0/0 | 192.168.10.1 | up | up |
+| GigabitEthernet0/1 | 203.0.113.2 | up | up |
+| GigabitEthernet0/2 | Unassigned | administratively down | down |
+| Vlan1 | Unassigned | administratively down | down |
 
 The unused interfaces being administratively down is normal for this topology.
 
@@ -442,11 +451,11 @@ This confirmed that HTTP communication worked across the office network, R1, ISP
 
 On the WebServer, I opened **Services → DNS**, enabled DNS, and added this A record:
 
-| Field   | Value                  |
-| ------- | ---------------------- |
-| Name    | `www.smalloffice.test` |
-| Type    | A Record               |
-| Address | `198.51.100.10`        |
+| Field | Value |
+|---|---|
+| Name | `www.smalloffice.test` |
+| Type | A Record |
+| Address | `198.51.100.10` |
 
 The DNS server address was configured in the DHCP pool:
 
@@ -460,20 +469,7 @@ From PC1, I tested:
 C:\> ping www.smalloffice.test
 ```
 
-**Verified output:**
-
-```text
-Pinging 198.51.100.10 with 32 bytes of data:
-
-Reply from 198.51.100.10: bytes=32 time=29ms TTL=126
-Reply from 198.51.100.10: bytes=32 time<1ms TTL=126
-Reply from 198.51.100.10: bytes=32 time<1ms TTL=126
-Reply from 198.51.100.10: bytes=32 time=46ms TTL=126
-
-Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)
-```
-
-**Result:** DNS successfully resolved `www.smalloffice.test` to `198.51.100.10`, and all four ping requests succeeded.
+**Verified result:** DNS successfully resolved `www.smalloffice.test` to `198.51.100.10`, and all four ping requests succeeded.
 
 ### Problems / troubleshooting
 
@@ -512,10 +508,10 @@ R1# copy running-config startup-config
 ISP# copy running-config startup-config
 ```
 
-Saved the Packet Tracer project as:
+The Packet Tracer project was maintained in:
 
 ```text
-packet-tracer/day4-routing.pkt
+packet-tracer/
 ```
 
 Final configuration files to maintain:
@@ -538,7 +534,7 @@ configs/ISP.txt
 - [x] Verify R1 interface status.
 - [x] Access the WebServer using HTTP.
 - [x] Resolve the DNS name using PC1.
-- [x] Save the Packet Tracer project and router configurations.
+- [x] Save the router configurations.
 
 **Commit message:**
 
@@ -548,34 +544,553 @@ Day 4: default route, return route, end-to-end tests passing
 
 ---
 
-# Day 5: Faults and Hardening
+# Day 5: Fault Troubleshooting and Basic Network Security
 
-**Goal:** Troubleshoot network failures and apply basic device security.
+**Goal:** Deliberately introduce network faults, identify their causes, restore normal operation, and apply basic security configurations to the routers and switch.
 
-### Fault investigation
+## 1. Fault investigation
 
-| Fault | Symptom | Commands used | Root cause | Fix |
-| ----- | ------- | ------------- | ---------- | --- |
-| F1    |         |               |            |     |
-| F2    |         |               |            |     |
-| F3    |         |               |            |     |
+During this session, I tested how different configuration mistakes affect communication in the office network.
 
-### Hardening planned
+### Fault F1: Shut down the LAN interface on R1
 
-- Configure `enable secret`.
-- Configure console password.
-- Configure login banner.
-- Enable password encryption.
+**What I changed**
 
-### Final test result
+I deliberately shut down R1's LAN-facing interface:
 
-(To be completed after all acceptance tests.)
+```cisco
+R1# configure terminal
+R1(config)# interface gigabitEthernet 0/0
+R1(config-if)# shutdown
+R1(config-if)# end
+```
 
-### What I would do differently
+**Observed results**
 
-(To be completed after the project.)
+- PC1 could no longer ping its default gateway (`192.168.10.1`).
+- PC1 could still ping PC2 (`192.168.10.4`).
+- R1 showed GigabitEthernet0/0 as administratively down/down.
 
-**Status:** Not started.
+**Root cause**
+
+The router's LAN interface was administratively disabled. Therefore, the router could no longer communicate through that interface.
+
+However, PC1 and PC2 were connected to the same switch and could still communicate locally without passing through R1.
+
+**Fix**
+
+Restored the interface:
+
+```cisco
+R1# configure terminal
+R1(config)# interface gigabitEthernet 0/0
+R1(config-if)# no shutdown
+R1(config-if)# end
+```
+
+**Verification**
+
+- R1's LAN interface returned to up/up.
+- PC1 successfully pinged the gateway again.
+- PC1 successfully communicated with PC2.
+- External connectivity and DNS tests succeeded again.
+
+**What I learned**
+
+A router interface can be disabled administratively. Communication between devices on the same LAN may continue even when their gateway is unavailable.
+
+### Fault F2: Incorrect subnet mask on PC1
+
+**What I changed**
+
+I temporarily changed PC1's subnet mask from:
+
+```text
+255.255.255.240
+```
+
+to:
+
+```text
+255.255.255.0
+```
+
+The PC's IP address and default gateway remained unchanged.
+
+**Observed results**
+
+- PC1 displayed the incorrect `/24` subnet mask.
+- PC1 could still ping R1 (`192.168.10.1`).
+- PC1 could still ping PC2 (`192.168.10.4`).
+- PC1 could still ping ISP (`203.0.113.1`).
+- PC1 could still ping WebServer (`198.51.100.10`).
+
+**Root cause**
+
+The incorrect `/24` mask made PC1 believe that a larger range of addresses belonged to its local network.
+
+The tests still succeeded because the actual office devices being tested were within the range that PC1 considered local, while traffic to the remote network could still use the configured gateway.
+
+This experiment showed that an incorrect subnet mask does not necessarily produce an immediate connectivity failure.
+
+**Fix**
+
+Restored PC1 to DHCP so it could receive the correct network configuration automatically.
+
+**What I learned**
+
+The subnet mask determines which destinations a host considers local and which destinations require forwarding through the default gateway. A wrong mask can cause problems even when a few basic ping tests still work.
+
+### Fault F3: Incorrect DNS server
+
+**What I changed**
+
+I deliberately configured an incorrect DNS server address on PC1:
+
+```text
+192.168.10.99
+```
+
+**Observed results**
+
+The following IP-based test succeeded:
+
+```cmd
+ping 198.51.100.10
+```
+
+However, the domain-name test failed:
+
+```cmd
+ping www.smalloffice.test
+```
+
+The PC displayed:
+
+```text
+Ping request could not find host www.smalloffice.test.
+```
+
+**Root cause**
+
+PC1 could communicate with the WebServer using its IP address, but it could not resolve the domain name because its DNS server setting was incorrect.
+
+**Fix**
+
+Restored PC1 to DHCP, allowing it to receive the configured DNS server address from R1.
+
+**Verification**
+
+The domain-name test succeeded again:
+
+```cmd
+ping www.smalloffice.test
+```
+
+The name resolved to `198.51.100.10`, and all four ping requests received replies.
+
+**What I learned**
+
+IP connectivity and DNS resolution are different services. A device can reach a server by IP address even when DNS is not working.
+
+## 2. Basic security hardening
+
+After completing the fault experiments, I applied basic security configurations to R1, ISP, and SW1.
+
+The objective was to protect device access through the console and privileged EXEC mode, display an access warning, and disable unused remote VTY access while SSH configuration remains outside the current scope.
+
+### R1 security configuration
+
+Commands applied:
+
+```cisco
+enable
+configure terminal
+
+enable secret StrongLabEnable2026
+service password-encryption
+
+banner motd #WARNING: Authorized access only. Unauthorized access is prohibited.#
+
+line console 0
+ password StrongLabConsole2026
+ login
+ logging synchronous
+ exit
+
+line vty 0 4
+ transport input none
+ exit
+
+end
+```
+
+**Verification**
+
+Used:
+
+```cisco
+show running-config
+```
+
+The output confirmed:
+
+- An `enable secret` was configured.
+- `service password-encryption` was enabled.
+- The warning banner was present.
+- The console password and `login` command were configured.
+- `logging synchronous` was configured.
+- VTY access was disabled using `transport input none`.
+
+### ISP security configuration
+
+Commands applied:
+
+```cisco
+enable
+configure terminal
+
+enable secret StrongLabISP2026
+service password-encryption
+
+banner motd #WARNING: Authorized access only.#
+
+line console 0
+ password StrongLabISPConsole2026
+ login
+ logging synchronous
+ exit
+
+line vty 0 4
+ transport input none
+ exit
+
+end
+```
+
+**Verification**
+
+Used:
+
+```cisco
+show running-config
+```
+
+The output confirmed:
+
+- An `enable secret` was configured.
+- Password encryption service was enabled.
+- The warning banner was present.
+- The console password and login requirement were configured.
+- Console logging synchronization was enabled.
+- VTY remote access was disabled.
+
+The ISP's original interface addressing and static return route were retained during this security configuration.
+
+### SW1 security configuration
+
+Commands applied:
+
+```cisco
+enable
+configure terminal
+
+enable secret StrongLabSwitch2026
+service password-encryption
+
+banner motd #WARNING: Authorized access only.#
+
+line console 0
+ password StrongLabSwitchConsole2026
+ login
+ logging synchronous
+ exit
+
+line vty 0 15
+ transport input none
+ exit
+
+end
+```
+
+**Verification**
+
+Used:
+
+```cisco
+show running-config
+```
+
+The output confirmed:
+
+- An `enable secret` was configured.
+- Password encryption service was enabled.
+- The warning banner was present.
+- The console password and login requirement were configured.
+- Console logging synchronization was enabled.
+- All VTY lines were configured with `transport input none`.
+
+The active switch connections were preserved:
+
+| Switch port | Connected device |
+|---|---|
+| Fa0/1 | PC1 |
+| Fa0/2 | PC2 |
+| Fa0/24 | R1 Gi0/0 |
+
+No active switch ports were shut down during the security configuration.
+
+### Important security lesson
+
+The `enable secret` is stored as a hash rather than as readable plaintext.
+
+The `service password-encryption` command protects supported plaintext passwords in the displayed configuration using Cisco Type 7 obfuscation. Type 7 is weak and reversible, so it should not be treated as strong encryption.
+
+The VTY configuration prevents remote terminal access through those lines. SSH can be configured as a later networking security exercise.
+
+## 3. Saving configurations
+
+After completing security hardening, I saved the configurations.
+
+**R1:**
+
+```cisco
+copy running-config startup-config
+```
+
+The router returned:
+
+```text
+Building configuration...
+[OK]
+```
+
+**ISP:**
+
+```cisco
+write
+```
+
+The router returned:
+
+```text
+Building configuration...
+[OK]
+```
+
+**SW1:**
+
+```cisco
+copy running-config startup-config
+```
+
+The switch returned:
+
+```text
+Building configuration...
+[OK]
+```
+
+**Result:** All three devices successfully saved their running configurations to startup configuration.
+
+This is important because the running configuration is held in active memory, while the startup configuration is used when the device restarts.
+
+## 4. Final connectivity verification
+
+After restoring the deliberate faults and applying security configurations, I tested the network again from PC1.
+
+### PC1 IP configuration
+
+Command:
+
+```cmd
+ipconfig
+```
+
+Verified output:
+
+| Setting | Value |
+|---|---|
+| IPv4 address | 192.168.10.5 |
+| Subnet mask | 255.255.255.240 |
+| Default gateway | 192.168.10.1 |
+
+### Final connectivity tests
+
+| Test | Actual result | Status |
+|---|---|---|
+| PC1 → R1 (`192.168.10.1`) | 4/4 successful | PASS |
+| PC1 → PC2 (`192.168.10.4`) | 4/4 successful | PASS |
+| PC1 → ISP (`203.0.113.1`) | 4/4 successful | PASS |
+| PC1 → WebServer (`198.51.100.10`) | 4/4 successful | PASS |
+| PC1 → DNS name (`www.smalloffice.test`) | 4/4 successful | PASS |
+| Traceroute to WebServer | Three hops completed | PASS |
+
+### Final traceroute
+
+```text
+C:\> tracert 198.51.100.10
+
+1   192.168.10.1
+2   203.0.113.1
+3   198.51.100.10
+
+Trace complete.
+```
+
+**Result:** The office network continued to provide LAN communication, routing, DNS resolution, and access to the simulated WebServer after troubleshooting and security hardening.
+
+## 5. What I learned on Day 5
+
+- A disabled router interface can interrupt communication between the LAN and other networks.
+- Two PCs connected to the same switch can still communicate locally when their router's LAN interface is disabled.
+- An incorrect subnet mask does not always cause immediate communication failure.
+- DNS resolution and IP connectivity are separate functions.
+- A device can reach a server by IP address even when DNS is incorrectly configured.
+- `enable secret` protects privileged EXEC access.
+- Console passwords and `login` control console access.
+- `service password-encryption` obfuscates supported plaintext passwords in the configuration.
+- A warning banner communicates the authorized-access policy.
+- `logging synchronous` makes console messages easier to read while entering commands.
+- VTY lines control remote terminal access.
+- Running configurations must be saved to startup configuration to preserve changes after a restart.
+- Security configuration should not disrupt active network connections.
+
+## 6. Day 5 checkpoint
+
+**Status:** Core troubleshooting, security hardening, configuration saving, and final connectivity verification completed successfully.
+
+### Troubleshooting
+
+- [x] Establish baseline connectivity.
+- [x] Introduce Fault F1: shut down R1's LAN interface.
+- [x] Identify the cause of F1.
+- [x] Restore R1's LAN interface.
+- [x] Introduce Fault F2: incorrect PC1 subnet mask.
+- [x] Observe the effect of the incorrect subnet mask.
+- [x] Restore PC1 to DHCP.
+- [x] Introduce Fault F3: incorrect DNS server.
+- [x] Verify that IP connectivity still works while DNS resolution fails.
+- [x] Restore correct DNS configuration.
+- [x] Verify connectivity after restoring the network.
+
+### Security
+
+- [x] Configure an enable secret on R1.
+- [x] Configure an enable secret on ISP.
+- [x] Configure an enable secret on SW1.
+- [x] Configure console passwords and login requirements.
+- [x] Configure warning banners.
+- [x] Enable password encryption service.
+- [x] Configure console logging synchronization.
+- [x] Disable VTY remote access on all three devices.
+- [x] Verify security configurations using `show running-config`.
+- [x] Save R1, ISP, and SW1 startup configurations.
+
+### Final verification
+
+- [x] Verify PC1 IP configuration.
+- [x] Test PC1-to-gateway communication.
+- [x] Test PC1-to-PC2 communication.
+- [x] Test PC1-to-ISP communication.
+- [x] Test PC1-to-WebServer communication.
+- [x] Test DNS name resolution.
+- [x] Verify the three-hop traceroute.
+
+**Suggested commit message:**
+
+```text
+Complete Day 5: network troubleshooting and security hardening
+```
+
+---
+
+# Optional Extension: NAT/PAT
+
+**Status: Configuration and initial traffic tests completed; further verification remains.**
+
+NAT/PAT was started as an optional extension after the core Day 5 tasks.
+
+### Purpose
+
+The objective is to allow multiple private office devices to share R1's WAN interface address when communicating with the simulated external network.
+
+### PAT configuration on R1
+
+```cisco
+access-list 1 permit 192.168.10.0 0.0.0.15
+
+interface gigabitEthernet 0/0
+ ip nat inside
+ exit
+
+interface gigabitEthernet 0/1
+ ip nat outside
+ exit
+
+ip nat inside source list 1 interface gigabitEthernet 0/1 overload
+```
+
+### Initial verification
+
+Commands used:
+
+```cisco
+show ip nat translations
+show ip nat statistics
+```
+
+The NAT statistics showed:
+
+```text
+Total translations: 9 (0 static, 9 dynamic, 9 extended)
+
+Outside Interfaces: GigabitEthernet0/1
+Inside Interfaces: GigabitEthernet0/0
+
+Hits: 9
+Misses: 9
+Expired translations: 0
+```
+
+The translation table showed PC1's DNS traffic:
+
+```text
+udp 203.0.113.2:1030  192.168.10.5:1030  198.51.100.10:53  198.51.100.10:53
+```
+
+It also showed PC2's ICMP traffic using the same translated WAN address:
+
+```text
+icmp 203.0.113.2:3  192.168.10.4:3  198.51.100.10:3  198.51.100.10:3
+icmp 203.0.113.2:4  192.168.10.4:4  198.51.100.10:4  198.51.100.10:4
+```
+
+Additional ICMP translations were observed for PC2.
+
+### What this demonstrates
+
+- PC1's private address is translated to `203.0.113.2`.
+- PC2's private address is also translated to `203.0.113.2`.
+- Both devices can use the same WAN address.
+- PAT distinguishes their traffic using protocol and port or identifier information.
+
+Both PCs successfully pinged the simulated WebServer while PAT was configured.
+
+### Remaining optional experiment
+
+- [x] Configure NAT inside and outside interfaces.
+- [x] Configure an ACL for the office subnet.
+- [x] Configure PAT overload.
+- [x] Generate traffic from PC1.
+- [x] Generate traffic from PC2.
+- [x] Observe dynamic NAT translations.
+- [x] Verify NAT statistics.
+- [ ] Remove the ISP static return route as an experiment.
+- [ ] Verify that both PCs can still reach the WebServer without the ISP's private-LAN return route.
+- [ ] Save and document the final NAT/PAT configuration.
+
+**Important:** The optional experiment removing the ISP static return route has not yet been performed. The current successful PAT tests were conducted while the ISP return route was still present.
 
 ---
 
@@ -593,4 +1108,9 @@ Day 4: default route, return route, end-to-end tests passing
 - [x] Identify connected and local routes using `show ip route`.
 - [x] Test the effect of an incorrect subnet mask.
 - [x] Troubleshoot multiple network connectivity problems.
-- [ ] Apply and verify all planned basic router security configurations.
+- [x] Apply and verify basic router security configurations.
+- [x] Apply and verify basic switch security configurations.
+- [x] Save running configurations to startup configurations.
+- [x] Verify end-to-end connectivity after troubleshooting and hardening.
+- [x] Configure initial PAT and inspect NAT translations.
+- [ ] Complete the optional NAT/PAT return-route removal experiment.
