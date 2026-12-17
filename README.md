@@ -3,7 +3,7 @@
 A practical network engineering project for a two-person bookkeeping practice moving into a converted shop with a fibre connection and no existing network.
 
 **Tool:** Cisco Packet Tracer  
-**Status:** Core project Days 1–5 completed. Optional NAT/PAT extension partially completed.
+**Status:** Core project Days 1–5 completed. Optional NAT/PAT extension completed.
 
 ---
 
@@ -20,6 +20,7 @@ Build a small office network that provides:
 - Routing to a simulated external network
 - DNS and HTTP services
 - Basic network troubleshooting and security hardening
+- Network Address Translation (NAT) with Port Address Translation (PAT)
 
 The project starts with static addressing to verify the LAN before introducing DHCP, routing, and additional network services.
 
@@ -29,7 +30,7 @@ Every larger network design builds on these fundamentals.
 
 Understanding gateways, subnetting, switching, routing, DHCP, DNS, and connectivity troubleshooting is essential for designing and maintaining reliable networks.
 
-This project also provides practical experience with fault diagnosis, router and switch security configuration, and documenting network changes.
+This project also provides practical experience with fault diagnosis, router and switch security configuration, NAT/PAT, and documenting network changes.
 
 ## 3. Network Topology
 
@@ -67,23 +68,25 @@ The office PCs connect to SW1, which connects to R1. R1 provides the office gate
 - Default gateway: `192.168.10.1`
 - DNS server: `198.51.100.10`
 
-Both PCs successfully received DHCP addresses, and R1 displayed two active DHCP bindings.
+Both PCs successfully received DHCP addresses, and R1 displayed two DHCP bindings.
 
 ### Routing Configuration
 
-R1 uses a default route pointing to the ISP:
+The original routing design uses a default route on R1 pointing to the ISP:
 
 ```cisco
 ip route 0.0.0.0 0.0.0.0 203.0.113.1
 ```
 
-The ISP uses a static return route to reach the office LAN:
+The original ISP configuration also included a static return route to the office LAN:
 
 ```cisco
 ip route 192.168.10.0 255.255.255.240 203.0.113.2
 ```
 
-These routes allow traffic to travel from the office toward the simulated external network and allow return traffic to reach the office PCs.
+These routes allow traffic to travel from the office toward the simulated external network and allow return traffic to reach the office PCs when NAT is not being used.
+
+The optional PAT extension was subsequently tested without the ISP's static return route.
 
 ### DNS Configuration
 
@@ -122,6 +125,7 @@ ping www.smalloffice.test
 - DHCP client addressing and lease verification
 - Default route and static return route configuration
 - DNS and HTTP service configuration
+- NAT and PAT configuration
 
 ### Troubleshooting and Verification
 
@@ -131,7 +135,8 @@ ping www.smalloffice.test
 - DHCP DORA process inspection
 - Troubleshooting interface, subnet mask, and DNS problems
 - Fault injection and recovery
-- NAT/PAT configuration and translation verification
+- NAT/PAT translation verification
+- Testing connectivity with and without an ISP return route
 
 ### Network Security and Documentation
 
@@ -172,6 +177,8 @@ small-office-network/
     └── day5-security-complete.pkt
 ```
 
+The filenames above describe the intended repository structure. Update them if your actual saved files use different names.
+
 ## 7. How to Reproduce
 
 1. Open the relevant `.pkt` file in Cisco Packet Tracer.
@@ -180,15 +187,17 @@ small-office-network/
 4. Run the tests documented in `tests/test-plan.md`.
 5. Compare your results with the recorded lab notes.
 6. Review the fault-injection exercises and security configurations.
-7. Inspect the NAT/PAT configuration if you want to explore the optional extension.
+7. Inspect the NAT/PAT configuration and repeat the optional extension experiment.
 
-## 8. Known Simplifications and NAT/PAT Extension
+## 8. NAT/PAT Extension
 
-A real office network using private IPv4 addresses normally requires Network Address Translation (NAT) to communicate with public networks.
+A real office network using private IPv4 addresses normally uses Network Address Translation (NAT) to communicate with external networks.
 
-This lab initially uses documentation-only IP ranges and a simulated ISP. Instead of implementing NAT at the beginning, the ISP router uses a static return route to the office LAN.
+The original version of this lab used a static return route on the ISP router to allow external traffic to reach the private office LAN.
 
-As an optional extension, NAT overload (PAT) was configured on R1:
+As an optional extension, NAT overload, also known as Port Address Translation (PAT), was configured on R1.
+
+### PAT Configuration on R1
 
 ```cisco
 access-list 1 permit 192.168.10.0 0.0.0.15
@@ -202,9 +211,43 @@ interface gigabitEthernet 0/1
 ip nat inside source list 1 interface gigabitEthernet 0/1 overload
 ```
 
-Initial tests confirmed that both PCs could reach the simulated WebServer through PAT. Dynamic translations showed both private client addresses using R1's WAN address, `203.0.113.2`.
+This configuration identifies the office LAN as the inside network and the WAN interface as the outside network. PAT allows multiple internal devices to share R1's WAN address, using different transport ports or ICMP identifiers to distinguish their traffic.
 
-**Remaining experiment:** Test PAT after removing the ISP's static return route to the private office LAN. This experiment has not yet been completed.
+### PAT Verification
+
+The extension was tested with the ISP's static return route removed:
+
+```cisco
+no ip route 192.168.10.0 255.255.255.240 203.0.113.2
+```
+
+The ISP routing table was checked to confirm that the private office LAN route was no longer present.
+
+Both office PCs were then tested against the simulated WebServer.
+
+| Test | Source device | Destination | Result |
+|---|---|---|---|
+| External connectivity | PC1 (`192.168.10.5`) | `198.51.100.10` | PASS |
+| External connectivity | PC2 (`192.168.10.4`) | `198.51.100.10` | PASS |
+| DNS-based connectivity | PC1 | `www.smalloffice.test` | PASS |
+| PAT translation inspection | PC2 | `198.51.100.10` | PASS |
+
+PC2's NAT translation table showed entries such as:
+
+| Inside global | Inside local | Outside global |
+|---|---|---|
+| `203.0.113.2:9` | `192.168.10.4:9` | `198.51.100.10:9` |
+| `203.0.113.2:10` | `192.168.10.4:10` | `198.51.100.10:10` |
+| `203.0.113.2:11` | `192.168.10.4:11` | `198.51.100.10:11` |
+| `203.0.113.2:12` | `192.168.10.4:12` | `198.51.100.10:12` |
+
+The table demonstrated that PC2's private address was translated to R1's WAN address. The ICMP identifiers allowed the translations to be distinguished.
+
+PC2's final ping test received all four replies, with 0% packet loss.
+
+Dynamic NAT translations are temporary. They can disappear after inactivity, so an empty translation table inspected after traffic has stopped does not necessarily indicate a configuration failure.
+
+**Conclusion:** Both PCs successfully accessed the simulated external WebServer through PAT without requiring the ISP to maintain a route to the private office LAN.
 
 ## 9. Security Note
 
@@ -234,8 +277,8 @@ No real passwords or private information should be stored in this repository. Th
 - [x] Day 4: Default route and return route configured; end-to-end connectivity tested; traceroute verified; HTTP and DNS access tested successfully.
 - [x] Day 5: Network fault-injection exercises completed; basic security hardening applied to R1, ISP, and SW1; configurations saved; final connectivity verified.
 - [x] Documentation: Lab notes and test plan updated.
-- [x] Optional NAT/PAT: Configuration applied and initial client connectivity and translation tests passed.
-- [ ] Optional NAT/PAT: Remove ISP static return route and verify PAT operation without it.
+- [x] Optional NAT/PAT: Configuration applied and verified.
+- [x] Optional NAT/PAT: Both PCs successfully accessed the simulated WebServer without the ISP's static return route.
 - [ ] Future improvement: Configure SSH-based secure remote device management.
 
 ---
